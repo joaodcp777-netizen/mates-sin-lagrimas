@@ -716,7 +716,7 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
   <li>Datos de facturación y obligaciones fiscales. Base legal: obligación legal.</li>
   <li>Medición de anuncios con el píxel de Meta. Base legal: interés legítimo en medir nuestras campañas.</li></ul>
   <h2>Encargados y destinatarios</h2>
-  <p>El pago lo procesa Hotmart, que trata tus datos de pago como responsable propio; nosotros no vemos los datos de tu tarjeta. También intervienen proveedores de alojamiento y de envío de email. Meta Platforms puede recibir datos de navegación.</p>
+  <p>El pago lo procesa Hotmart, que trata tus datos de pago como responsable propio; nosotros no vemos los datos de tu tarjeta. También intervienen proveedores de alojamiento y de envío de email. Meta Platforms puede recibir datos de navegación. En la página de agradecimiento, los datos de la compra solo se envían a Meta si das tu consentimiento (esa es la base legal de ese envío).</p>
   <h2>Transferencias internacionales</h2>
   <p>Hotmart, Meta y algunos proveedores tecnológicos pueden tratar datos fuera del Espacio Económico Europeo, en particular en Estados Unidos. Esas transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuales tipo de la Comisión Europea, según cada proveedor. Cada uno lo explica en su política de privacidad.</p>
   <h2>Conservación</h2>
@@ -775,6 +775,13 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
     var s = [utm.utm_source,utm.utm_campaign,utm.utm_content].filter(Boolean).join("_").replace(/[^A-Za-z0-9_-]/g,"-").slice(0,200);
     return s;
   }
+  function slug(v,max){ return (v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+/,"").slice(0,max).replace(/-+$/,""); }
+  function sck(){ /* origen de la venta en Hotmart: solo minúsculas, números y guiones (Hotmart no admite "_"), máx. 60 */
+    var c = slug(utm.utm_content,60), s = slug(utm.utm_source,49);
+    if(c) return c;
+    if(q.get("fbclid")) return "meta-sin-nombre";
+    return s ? s+"-sin-nombre" : "directo";
+  }
   function checkoutUrl(kind){
     var base = "";
     if(kind==="pack") base = C.URL_PAYMENT_LINK_PACK;
@@ -784,8 +791,9 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
       var u = new URL(base), r = ref();
       if(r && !u.searchParams.has("client_reference_id")) u.searchParams.set("client_reference_id", r);
       Object.keys(utm).forEach(function(k){ u.searchParams.set(k, utm[k]); });
+      u.searchParams.set("sck", sck());
       return u.toString();
-    }catch(e){ return base; }
+    }catch(e){ return base+(base.indexOf("?")<0?"?":"&")+"sck="+sck(); }
   }
 
   var tt; function toast(m){ var t=document.querySelector('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('on')},3500); }

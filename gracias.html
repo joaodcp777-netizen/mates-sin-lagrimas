@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>¡Gracias por tu compra! · Mates Sin Lágrimas</title>
+<meta name="theme-color" content="#FFC93C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFC93C'/%3E%3Cpath d='M20 44l4-16 16-12 8 8-12 16z' fill='%23fff' stroke='%232B2A4C' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#2B2A4C;--ink2:#4A4870;--cream:#FFF7E6;--sun:#FFC93C;--teal:#2EC4B6;--mint-l:#DFF7F2;--line:#EADFC4}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:"Nunito","Varela Round","Arial Rounded MT Bold",ui-rounded,"Trebuchet MS",system-ui,sans-serif;font-weight:600;font-size:1.0625rem;line-height:1.55;color:var(--ink);background:var(--cream)}
+main{max-width:600px;margin:0 auto;padding:24px 20px 48px}
+.logo{font-weight:900;margin:0 0 28px}
+h1,h2{font-weight:900;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(2rem,8vw,2.8rem)}
+h1:focus{outline:none}
+h2{font-size:1.25rem}
+p{margin:0 0 1em}
+a{color:var(--ink)}
+.lead{font-size:1.15rem;color:var(--ink2)}
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;padding:22px;margin-top:24px;box-shadow:0 6px 0 var(--ink)}
+.card>:last-child{margin-bottom:0}
+ol{list-style:none;padding:0;margin:0;counter-reset:n}
+li{counter-increment:n;display:flex;gap:14px;align-items:flex-start;margin-bottom:16px;font-weight:800}
+li:last-child{margin-bottom:0}
+li::before{content:counter(n);flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--sun);display:grid;place-items:center;font-weight:900}
+.consent{background:var(--mint-l);border:2px solid var(--line);box-shadow:none}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.btn{font:inherit;font-weight:900;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:16px;min-height:52px;padding:10px 12px;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.small{font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+  <p class="logo">Mates Sin Lágrimas</p>
+
+  <h1 id="titulo" tabindex="-1">¡Gracias por tu compra!</h1>
+  <p class="lead" id="texto">Tu material digital va de camino a tu email. Suele llegar en unos minutos desde Hotmart.</p>
+
+  <section class="card" id="pasos">
+    <ol>
+      <li>Abre el email de Hotmart (mira también en spam o promociones)</li>
+      <li>Descarga tus cuadernos</li>
+      <li>Imprime la primera ficha y empezad hoy</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <p id="no-llega"><b>¿No te llega?</b> <a href="https://consumer.hotmart.com" target="_blank" rel="noopener noreferrer">Entra en Hotmart con el email de tu compra</a></p>
+    <p><a href="https://help.hotmart.com/es" target="_blank" rel="noopener noreferrer">Centro de ayuda de Hotmart</a></p>
+  </section>
+
+  <section class="card consent" id="consent" aria-labelledby="h-c" hidden>
+    <h2 id="h-c">¿Nos ayudas a saber qué anuncios funcionan?</h2>
+    <p>Si aceptas, avisamos a Meta de que se ha hecho esta compra (producto, importe y número de pedido) junto con datos de tu navegador, como la IP y las cookies. Si no, no se envían los datos de esta compra y todo sigue igual.</p>
+    <div class="btns">
+      <button class="btn" type="button" id="si">Aceptar</button>
+      <button class="btn" type="button" id="no">No, gracias</button>
+    </div>
+    <p class="small"><a href="/#privacidad" target="_blank" rel="noopener noreferrer">Política de privacidad</a></p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var PIXEL = "1718608693111805";
+  var VALOR = {curso1:7, curso2:7, curso3:7, pack:17};
+  var $ = function(id){ return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var p = q.get("p") || "", conocido = Object.prototype.hasOwnProperty.call(VALOR, p);
+  var pendiente = (q.get("estado") || "").toLowerCase() === "pendiente";
+
+  var tx = "";
+  ["transaction","transaction_id","transactionCode"].forEach(function(k){
+    var v = q.get(k) || "";
+    if(!tx && /^[A-Za-z0-9-]{1,64}$/.test(v)) tx = v;
+  });
+
+  /* Quita de la URL todo lo demás (p. ej. nombre o email que añada Hotmart): el píxel lee la URL. */
+  var limpia = new URLSearchParams();
+  if(conocido) limpia.set("p", p);
+  if(pendiente) limpia.set("estado", "pendiente");
+  if(tx) limpia.set("transaction", tx);
+  var urlLimpia = true, qs = limpia.toString();
+  try{ history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "")); }catch(e){ urlLimpia = false; }
+
+  if(pendiente){
+    document.title = "Hemos recibido tu pedido · Mates Sin Lágrimas";
+    $("titulo").textContent = "Hemos recibido tu pedido";
+    $("texto").textContent = "Cuando se confirme el pago, te llegará el acceso a tu email desde Hotmart.";
+    $("pasos").hidden = true;
+    $("no-llega").hidden = true;
+    return;
+  }
+  if(!conocido || !urlLimpia) return;
+
+  /* La respuesta (sí o no) se recuerda: por transacción o, si no hay, por producto en esta sesión. */
+  var clave = "msl_compra_" + (tx || p);
+  function almacen(){ return tx ? window.localStorage : window.sessionStorage; }
+  function respondido(){ try{ return !!almacen().getItem(clave); }catch(e){ return false; } }
+  if(respondido()) return;
+
+  var hecho = false;
+  function responder(acepta){
+    if(hecho) return;
+    hecho = true;
+    var repetido = respondido(); /* otra pestaña ya respondió */
+    if(!repetido){ try{ almacen().setItem(clave, acepta ? "si" : "no"); }catch(e){} }
+    $("consent").hidden = true;
+    $("titulo").focus();
+    if(acepta && !repetido) enviar();
+  }
+
+  function enviar(){
+    var id = tx || "msl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+    fbq.disablePushState = true;
+    fbq("set", "autoConfig", false, PIXEL); /* sin eventos automáticos: solo la compra */
+    fbq("init", PIXEL);
+    fbq("trackSingle", PIXEL, "Purchase", {currency:"EUR", value:VALOR[p], content_ids:[p], content_type:"product"}, {eventID:id});
+  }
+
+  $("si").addEventListener("click", function(){ responder(true); });
+  $("no").addEventListener("click", function(){ responder(false); });
+  $("consent").hidden = false;
+})();
+</script>
+</body>
+</html>
