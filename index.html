@@ -170,24 +170,44 @@ a{color:var(--ink)}
 .note{font-size:.9rem;color:var(--ink2);margin-top:20px;text-align:center}
 
 /* oferta */
-.plans{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin-top:36px;align-items:stretch}
-.plan{background:#fff;border:3px solid var(--ink);border-radius:28px;padding:28px 24px;box-shadow:0 8px 0 var(--ink);position:relative;display:flex;flex-direction:column}
-.plan.best{background:#FFFDF2;box-shadow:0 8px 0 var(--ink),0 0 0 8px var(--sun)}
-.badge{position:absolute;top:-17px;right:20px;background:var(--coral);border:3px solid var(--ink);border-radius:999px;padding:3px 16px;font-weight:900;font-size:.9rem}
-.price{font-size:3.4rem;font-weight:900;line-height:1;margin:8px 0 2px}
-.price small{font-size:1.1rem;font-weight:800;color:var(--ink2)}
-.plan ul{list-style:none;padding:0;margin:16px 0 22px;display:grid;gap:10px;flex:1}
-.plan li{display:flex;gap:10px}
-.plan li::before{content:"✓";flex:0 0 24px;height:24px;border-radius:50%;background:var(--teal);border:2px solid var(--ink);display:grid;place-items:center;font-size:.8rem;font-weight:900;margin-top:2px}
-.pick{border:0;padding:0;margin:0 0 18px}
-.pick legend{font-weight:800;font-size:.95rem;margin-bottom:8px;padding:0}
+.plans{display:grid;grid-template-columns:minmax(0,1fr);gap:30px;max-width:900px;margin:40px auto 0}
+.pack{position:relative;scroll-margin-top:96px;background:var(--ink);color:#fff;border:6px solid var(--sun);border-radius:28px;padding:30px 20px 22px;box-shadow:0 14px 34px -10px rgba(43,42,76,.55);display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.pack h3{font-size:clamp(1.55rem,5.4vw,2.1rem);margin:0;text-wrap:balance}
+.badge{position:absolute;top:-21px;right:20px;background:var(--coral);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:3px 16px;font-weight:900;font-size:.95rem}
+.price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font-size:clamp(4.4rem,19vw,6rem);font-weight:900;line-height:1;margin:10px 0 8px;color:var(--sun)}
+.price small{font-size:1.2rem;font-weight:800;color:#fff;white-space:nowrap}
+.save{font-weight:700;margin:0}
+.save b{color:var(--sun);white-space:nowrap}
+.pack ul{list-style:none;padding:0;margin:0;display:grid;gap:10px;align-content:center}
+.pack li{display:flex;gap:10px}
+.pack li::before{content:"✓";flex:0 0 24px;height:24px;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;font-size:.85rem;font-weight:900;margin-top:2px}
+.pack .btn{font-size:clamp(1.35rem,5.6vw,1.6rem);text-wrap:balance;min-height:68px;padding:14px 10px;border-color:var(--sun);box-shadow:0 6px 0 var(--sun-d)}
+.pack .btn:hover{box-shadow:0 8px 0 var(--sun-d)}
+.pack .btn:active{box-shadow:0 2px 0 var(--sun-d)}
+.pack :focus-visible{outline-color:#fff}
+.terms{margin:18px 0 0;text-align:center;font-size:.95rem;font-weight:700;color:#fff}
+.solo{scroll-margin-top:82px;width:100%;max-width:440px;justify-self:center;background:#fff;border:1px solid rgba(43,42,76,.16);border-radius:24px;padding:22px 20px 18px;box-shadow:var(--shadow-s);font-size:1rem}
+.solo-head{display:flex;align-items:center;gap:16px}
+.solo-cover{flex:0 0 84px;width:84px;height:119px}
+.no-js .solo-cover{display:none}
+.solo-cover img{width:84px;height:119px;object-fit:cover;border:2px solid var(--ink);border-radius:10px}
+.solo h3{font-size:1.2rem;line-height:1.2;margin:0 0 6px}
+.solo p{margin:0}
+.solo-price{font-size:1.75rem;font-weight:900;line-height:1.15;color:var(--ink)}
+.solo-price span{font-size:1.15rem;white-space:nowrap}
+.solo ul{list-style:none;padding:0;margin:16px 0;display:grid;gap:7px}
+.solo li{display:flex;gap:9px;line-height:1.4}
+.solo li::before{content:"✓";flex:0 0 20px;height:20px;border-radius:50%;background:var(--teal);color:var(--ink);display:grid;place-items:center;font-size:.72rem;font-weight:900;margin-top:1px}
+.solo .btn{font-size:1rem;min-height:48px;padding:9px 14px;border-width:2px;border-radius:14px;box-shadow:none}
+.solo .solo-terms{margin-top:12px;text-align:center;font-size:.9rem;font-weight:700;color:var(--ink2)}
+.pick{border:0;padding:0;margin:0 0 14px}
+.pick legend{font-weight:800;font-size:.95rem;margin-bottom:6px;padding:0}
 .pick .opts{display:flex;gap:8px}
 .pick label{flex:1;position:relative}
-.pick input{position:absolute;opacity:0;inset:0;cursor:pointer}
-.pick span{display:block;text-align:center;border:3px solid var(--ink);border-radius:14px;padding:8px 0;font-weight:900;background:#fff}
-.pick input:checked+span{background:var(--sky)}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick span{display:grid;place-items:center;min-height:46px;border-radius:999px;font-weight:900;color:var(--ink);background:#ECECF2}
+.pick input:checked+span{background:var(--ink);color:#fff}
 .pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
-.save{font-weight:800;color:#06594F;font-size:.95rem;margin:0 0 4px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:16px;padding:10px 16px;font-weight:800;font-size:.95rem;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .page:focus{outline:none}
@@ -258,7 +278,8 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
   .steps{grid-template-columns:repeat(3,1fr)}
   .steps li{padding:84px 22px 22px}
   .steps li::before{left:22px;top:20px}
-  .plans{grid-template-columns:1fr 1fr;max-width:900px;margin-left:auto;margin-right:auto}
+  .pack{grid-template-columns:1fr 1fr;gap:26px 36px;padding:40px 38px 30px}
+  .pack-buy{grid-column:1/-1}
   .guar{grid-template-columns:140px 1fr;padding:36px}
   .bar{display:none}
   footer{padding-bottom:40px}
@@ -330,7 +351,7 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#FFC93C" stroke="#2B2A4C" stroke-width="3"/><path d="M20 44l4-16 16-12 8 8-12 16z" fill="#fff" stroke="#2B2A4C" stroke-width="4" stroke-linejoin="round"/></svg>
       Mates Sin Lágrimas
     </a>
-    <a class="btn" href="#oferta" data-go="oferta">Quiero el cuaderno</a>
+    <a class="btn" href="#pack" data-go="oferta">Quiero el cuaderno</a>
   </div>
 </header>
 
@@ -344,7 +365,7 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
       <h1 id="h-hero">¿Los deberes de mates acaban <span class="hl">en lágrimas?</span></h1>
       <p class="lead"><b>Una ficha al día. Diez minutos. Sin gritos, sin lágrimas.</b> El cuaderno de mates de su curso (1º a 3º de Primaria), listo para imprimir y ordenado de lo fácil a lo difícil, con solucionario para corregir en un momento.</p>
       <div class="cta-row">
-        <a class="btn" href="#oferta" data-go="oferta">Quiero el cuaderno · desde 7&nbsp;€</a>
+        <a class="btn" href="#pack" data-go="oferta">Quiero el cuaderno · desde 7&nbsp;€</a>
         <a class="btn white" href="#mira-por-dentro">Mira una ficha gratis</a>
       </div>
       <ul class="chips" aria-label="Resumen">
@@ -377,7 +398,7 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
       <video src="vsl.mp4" poster="vsl-portada.jpg" controls playsinline preload="none" width="720" height="1280" style="display:block;width:100%;height:auto;aspect-ratio:9/16" aria-label="Vídeo con sonido: cómo funciona Mates Sin Lágrimas" onplay="this.nextElementSibling.hidden=true"></video>
       <button type="button" aria-label="Ver el vídeo con sonido" onclick="this.previousElementSibling.play()" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;padding:0;border:3px solid #2B2A4C;border-radius:50%;background:#FFC93C;box-shadow:0 5px 0 #2B2A4C;cursor:pointer"><svg viewBox="0 0 24 24" width="40" height="40" style="margin:0 auto;transform:translateX(3px)" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="#2B2A4C"/></svg></button>
     </div>
-    <a class="btn" href="#oferta" data-go="oferta">Quiero el cuaderno · desde 7&nbsp;€</a>
+    <a class="btn" href="#pack" data-go="oferta">Quiero el cuaderno · desde 7&nbsp;€</a>
   </div>
 </section>
 
@@ -510,7 +531,7 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
         <a class="btn teal block" href="muestra/ficha-3-primaria.pdf" target="_blank" rel="noopener" data-muestra="3">Descargar la ficha de 3º</a>
       </article>
     </div>
-    <p class="note rv" style="font-size:1rem">Cada cuaderno trae 40 fichas. <a href="#oferta" data-go="oferta">Ver los cuadernos, desde 7&nbsp;€</a></p>
+    <p class="note rv" style="font-size:1rem">Cada cuaderno trae 40 fichas. <a href="#pack" data-go="oferta">Ver los cuadernos, desde 7&nbsp;€</a></p>
   </div>
 </section>
 
@@ -547,45 +568,53 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
 <section class="sec coral" id="oferta" aria-labelledby="h-oferta">
   <div class="w center">
     <span class="eyebrow rv">Elige tu cuaderno</span>
-    <h2 id="h-oferta" class="rv">Empieza esta semana. Desde 7&nbsp;€.</h2>
+    <h2 id="h-oferta" class="rv">Empieza esta semana.</h2>
     <p class="lead rv">Pago único, sin suscripción. Precios con IVA incluido.</p>
 
     <div class="plans" style="text-align:left">
-      <article class="plan rv" aria-labelledby="p1">
-        <h3 id="p1">Cuaderno de un curso</h3>
-        <p style="margin:0;color:var(--ink2)">El cuaderno de mates de 1º, 2º o 3º, con su solucionario.</p>
-        <div class="price">7&nbsp;€ <small>pago único</small></div>
-        <p class="save">Unos 18 céntimos por ficha (7&nbsp;€ ÷ 40 fichas).</p>
+      <article class="pack rv" id="pack" aria-labelledby="p2">
+        <span class="badge">Mejor valor</span>
+        <div class="pack-main">
+          <h3 id="p2">Pack completo 1º&nbsp;+&nbsp;2º&nbsp;+&nbsp;3º de&nbsp;Primaria</h3>
+          <div class="price">17&nbsp;€ <small>pago único</small></div>
+          <p class="save">Por separado serían 21&nbsp;€ (3 × 7&nbsp;€). <b>Ahorras 4&nbsp;€.</b></p>
+        </div>
         <ul>
-          <li>Cuaderno imprimible del curso que elijas: 40 fichas</li>
-          <li>Fichas de menos a más dificultad</li>
-          <li>Solucionario para corregir en un momento</li>
-          <li>Incluye guía para las familias y hoja de seguimiento</li>
-          <li>Imprímelo cuantas veces quieras</li>
+          <li>Los 3 cuadernos: 1º, 2º y 3º (40 fichas cada uno)</li>
+          <li>Los 3 solucionarios, para corregir en un momento</li>
+          <li>Guía para familias</li>
+          <li>Hoja de seguimiento</li>
+        </ul>
+        <div class="pack-buy">
+          <a class="btn block" href="#" data-buy="pack">Quiero el pack completo ·&nbsp;17&nbsp;€</a>
+          <p class="terms">Pago único · IVA incluido · Garantía de&nbsp;<span data-gar>15</span>&nbsp;días · Acceso inmediato</p>
+        </div>
+      </article>
+
+      <article class="solo rv" id="un-curso" aria-labelledby="p1">
+        <div class="solo-head">
+          <div class="solo-cover" id="solo-cover"></div>
+          <div>
+            <h3 id="p1">¿Solo necesitas un curso?</h3>
+            <p class="solo-price">7&nbsp;€ <span>pago único</span></p>
+          </div>
+        </div>
+        <ul>
+          <li>40 fichas ordenadas de lo fácil a lo difícil</li>
+          <li>Solucionario</li>
+          <li>Guía para familias</li>
+          <li>Hoja de seguimiento</li>
         </ul>
         <fieldset class="pick">
           <legend>¿Qué curso?</legend>
           <div class="opts">
-            <label><input type="radio" name="curso" value="1" checked><span>1º</span></label>
-            <label><input type="radio" name="curso" value="2"><span>2º</span></label>
-            <label><input type="radio" name="curso" value="3"><span>3º</span></label>
+            <label><input type="radio" name="curso" value="1" autocomplete="off"><span>1º</span></label>
+            <label><input type="radio" name="curso" value="2" autocomplete="off" checked><span>2º</span></label>
+            <label><input type="radio" name="curso" value="3" autocomplete="off"><span>3º</span></label>
           </div>
         </fieldset>
-        <a class="btn teal block" href="#" data-buy="curso">Quiero el cuaderno · 7&nbsp;€</a>
-      </article>
-
-      <article class="plan best rv" aria-labelledby="p2">
-        <span class="badge">Mejor valor</span>
-        <h3 id="p2">Pack completo 1º-3º</h3>
-        <p style="margin:0;color:var(--ink2)">Los tres cursos, cada uno con su solucionario.</p>
-        <div class="price">17&nbsp;€ <small>pago único</small></div>
-        <p class="save">Por separado, los tres cuadernos suman 21&nbsp;€ (3 × 7&nbsp;€). El pack completo son <b>17&nbsp;€</b>: ahorras 4&nbsp;€. Sale a unos 14 céntimos por ficha.</p>
-        <ul>
-          <li>Los cuadernos de 1º, 2º y 3º (40 fichas cada uno), cada uno con su solucionario</li>
-          <li>Incluye guía para las familias y hoja de seguimiento</li>
-          <li>Para un hermano o hermana, para repasar el curso anterior o adelantar el siguiente</li>
-        </ul>
-        <a class="btn block" href="#" data-buy="pack">Quiero el pack completo · 17&nbsp;€</a>
+        <a class="btn white block" href="#" data-buy="curso">Quiero solo un curso ·&nbsp;7&nbsp;€</a>
+        <p class="solo-terms">Pago único · IVA incluido · Garantía de&nbsp;<span data-gar>15</span>&nbsp;días</p>
       </article>
     </div>
 
@@ -659,8 +688,8 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
     <svg viewBox="0 0 200 240" width="120" height="144" style="margin:0 auto 10px" aria-hidden="true"><use href="#lapi"/></svg>
     <h2 id="h-fin">Mañana, deberes sin lágrimas</h2>
     <p>Imprime la primera ficha hoy: diez minutos, sin gritos y sin lágrimas. Y si el material no es lo que esperabas, tienes <span data-gar>15</span> días de garantía para decidir.</p>
-    <a class="btn" href="#oferta" data-go="oferta">Quiero empezar con el cuaderno · 7&nbsp;€</a>
-    <p style="margin:18px 0 0"><a href="#oferta" data-go="oferta" style="color:#fff;font-weight:800">O llévate los tres cursos con el pack · 17&nbsp;€</a></p>
+    <a class="btn" href="#pack" data-go="oferta">Quiero empezar con el pack · 17&nbsp;€</a>
+    <p style="margin:18px 0 0"><a href="#un-curso" data-go="oferta" style="display:inline-block;padding:9px 0;color:#fff;font-weight:800">O elige un solo curso · 7&nbsp;€</a></p>
   </div>
 </section>
 </main>
@@ -684,7 +713,7 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
 <!-- barra fija móvil -->
 <div class="bar" id="bar" aria-hidden="true">
   <div class="t">Cuaderno de su curso<b>desde 7&nbsp;€ · pago único</b></div>
-  <a class="btn" href="#oferta" data-go="oferta" tabindex="-1">Quiero el cuaderno</a>
+  <a class="btn" href="#pack" data-go="oferta" tabindex="-1">Quiero el cuaderno</a>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -849,6 +878,26 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
   window.addEventListener("hashchange",route); route();
   document.addEventListener("keydown",function(e){ if(e.key==="Escape" && openPage) closePage(); });
   $$(".page .back, .page a[href='#']").forEach(function(a){ a.addEventListener("click",function(e){ e.preventDefault(); closePage(); }); });
+})();
+</script>
+
+<!-- Capa mini del curso elegido: copia una portada de .real-covers. Bloque aislado, no toca compra ni píxel. -->
+<script>
+(function(){
+  try{
+    var box = document.getElementById("solo-cover"), covers = document.querySelectorAll(".real-covers img"), radios = document.querySelectorAll("#un-curso input[name=curso]"), img = null;
+    var show = function(){
+      try{
+        var r = document.querySelector("#un-curso input[name=curso]:checked"), c = r && covers[r.value-1];
+        if(!box || !c) return;
+        if(!img){ img = document.createElement("img"); img.width = 84; img.height = 119; }
+        img.alt = c.alt; img.src = c.src;
+        if(!img.parentNode) box.appendChild(img);
+      }catch(e){}
+    };
+    for(var i=0;i<radios.length;i++) radios[i].addEventListener("change",show);
+    show();
+  }catch(e){}
 })();
 </script>
 
