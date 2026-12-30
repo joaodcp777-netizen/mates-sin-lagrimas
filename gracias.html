@@ -28,11 +28,8 @@ ol{list-style:none;padding:0;margin:0;counter-reset:n}
 li{counter-increment:n;display:flex;gap:14px;align-items:flex-start;margin-bottom:16px;font-weight:800}
 li:last-child{margin-bottom:0}
 li::before{content:counter(n);flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--sun);display:grid;place-items:center;font-weight:900}
-.consent{background:var(--mint-l);border:2px solid var(--line);box-shadow:none}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.btn{font:inherit;font-weight:900;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:16px;min-height:52px;padding:10px 12px;cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.small{font-size:.95rem}
+.small{font-size:.95rem;margin-top:24px}
 </style>
 </head>
 <body>
@@ -55,15 +52,7 @@ li::before{content:counter(n);flex:none;width:36px;height:36px;border-radius:50%
     <p><a href="https://help.hotmart.com/es" target="_blank" rel="noopener noreferrer">Centro de ayuda de Hotmart</a></p>
   </section>
 
-  <section class="card consent" id="consent" aria-labelledby="h-c" hidden>
-    <h2 id="h-c">¿Nos ayudas a saber qué anuncios funcionan?</h2>
-    <p>Si aceptas, avisamos a Meta de que se ha hecho esta compra (producto, importe y número de pedido) junto con datos de tu navegador, como la IP y las cookies. Si no, no se envían los datos de esta compra y todo sigue igual.</p>
-    <div class="btns">
-      <button class="btn" type="button" id="si">Aceptar</button>
-      <button class="btn" type="button" id="no">No, gracias</button>
-    </div>
-    <p class="small"><a href="/#privacidad" target="_blank" rel="noopener noreferrer">Política de privacidad</a></p>
-  </section>
+  <p class="small"><a href="/#privacidad" target="_blank" rel="noopener noreferrer">Política de privacidad</a></p>
 </main>
 
 <script>
@@ -99,22 +88,13 @@ li::before{content:counter(n);flex:none;width:36px;height:36px;border-radius:50%
   }
   if(!conocido || !urlLimpia) return;
 
-  /* La respuesta (sí o no) se recuerda: por transacción o, si no hay, por producto en esta sesión. */
+  /* Una sola vez por compra: por transacción o, si no hay, por producto en esta sesión. */
   var clave = "msl_compra_" + (tx || p);
-  function almacen(){ return tx ? window.localStorage : window.sessionStorage; }
-  function respondido(){ try{ return !!almacen().getItem(clave); }catch(e){ return false; } }
-  if(respondido()) return;
-
-  var hecho = false;
-  function responder(acepta){
-    if(hecho) return;
-    hecho = true;
-    var repetido = respondido(); /* otra pestaña ya respondió */
-    if(!repetido){ try{ almacen().setItem(clave, acepta ? "si" : "no"); }catch(e){} }
-    $("consent").hidden = true;
-    $("titulo").focus();
-    if(acepta && !repetido) enviar();
-  }
+  try{
+    var almacen = tx ? window.localStorage : window.sessionStorage;
+    if(almacen.getItem(clave)) return;
+    almacen.setItem(clave, "si");
+  }catch(e){}
 
   function enviar(){
     var id = tx || "msl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
@@ -125,9 +105,7 @@ li::before{content:counter(n);flex:none;width:36px;height:36px;border-radius:50%
     fbq("trackSingle", PIXEL, "Purchase", {currency:"EUR", value:VALOR[p], content_ids:[p], content_type:"product"}, {eventID:id});
   }
 
-  $("si").addEventListener("click", function(){ responder(true); });
-  $("no").addEventListener("click", function(){ responder(false); });
-  $("consent").hidden = false;
+  enviar();
 })();
 </script>
 </body>
