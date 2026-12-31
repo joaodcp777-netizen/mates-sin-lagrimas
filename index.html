@@ -188,11 +188,16 @@ a{color:var(--ink)}
 .terms{margin:18px 0 0;text-align:center;font-size:.95rem;font-weight:700;color:#fff}
 .solo{scroll-margin-top:82px;width:100%;max-width:440px;justify-self:center;background:#fff;border:1px solid rgba(43,42,76,.16);border-radius:24px;padding:22px 20px 18px;box-shadow:var(--shadow-s);font-size:1rem}
 .solo-head{display:flex;align-items:center;gap:16px}
-.solo-cover{flex:0 0 84px;width:84px;height:119px}
+.solo-cover{position:relative;flex:0 0 84px;width:84px;height:119px}
 .no-js .solo-cover{display:none}
-.solo-cover img{width:84px;height:119px;object-fit:cover;border:2px solid var(--ink);border-radius:10px}
+.solo-cover img{display:none;width:84px;height:119px;object-fit:cover;border:2px solid var(--ink);border-radius:10px}
+.solo-cover.c1 img:nth-child(1),.solo-cover.c2 img:nth-child(2),.solo-cover.c3 img:nth-child(3){display:block}
+.solo-cover.fan img{display:block;position:absolute;left:19px;top:30px;width:46px;height:65px;border-width:1.5px;border-radius:7px;transform-origin:50% 100%}
+.solo-cover.fan img:nth-child(1){transform:translateX(-5px) rotate(-13deg)}
+.solo-cover.fan img:nth-child(2){z-index:1;transform:translateY(-6px)}
+.solo-cover.fan img:nth-child(3){transform:translateX(5px) rotate(13deg)}
 .solo h3{font-size:1.2rem;line-height:1.2;margin:0 0 6px}
-.solo p{margin:0}
+.solo p{margin:0}.solo .pick-aviso{margin-top:6px}
 .solo-price{font-size:1.75rem;font-weight:900;line-height:1.15;color:var(--ink)}
 .solo-price span{font-size:1.15rem;white-space:nowrap}
 .solo ul{list-style:none;padding:0;margin:16px 0;display:grid;gap:7px}
@@ -200,13 +205,15 @@ a{color:var(--ink)}
 .solo li::before{content:"✓";flex:0 0 20px;height:20px;border-radius:50%;background:var(--teal);color:var(--ink);display:grid;place-items:center;font-size:.72rem;font-weight:900;margin-top:1px}
 .solo .btn{font-size:1rem;min-height:48px;padding:9px 14px;border-width:2px;border-radius:14px;box-shadow:none}
 .solo .solo-terms{margin-top:12px;text-align:center;font-size:.9rem;font-weight:700;color:var(--ink2)}
-.pick{border:0;padding:0;margin:0 0 14px}
+.pick{border:0;padding:0;margin:0 0 6px}
 .pick legend{font-weight:800;font-size:.95rem;margin-bottom:6px;padding:0}
 .pick .opts{display:flex;gap:8px}
 .pick label{flex:1;position:relative}
 .pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .pick span{display:grid;place-items:center;min-height:46px;border-radius:999px;font-weight:900;color:var(--ink);background:#ECECF2}
 .pick input:checked+span{background:var(--ink);color:#fff}
+.pick.falta span{background:var(--coral-l);box-shadow:inset 0 0 0 2px #B3261E}
+.pick-aviso{min-height:1.5em;line-height:1.5;font-size:.95rem;font-weight:800;color:#B3261E}
 .pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:16px;padding:10px 16px;font-weight:800;font-size:.95rem;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
@@ -605,15 +612,16 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
           <li>Guía para familias</li>
           <li>Hoja de seguimiento</li>
         </ul>
-        <fieldset class="pick">
-          <legend>¿Qué curso?</legend>
+        <fieldset class="pick" id="pick-curso" aria-describedby="pick-aviso">
+          <legend>Elige el curso:</legend>
           <div class="opts">
             <label><input type="radio" name="curso" value="1" autocomplete="off"><span>1º</span></label>
-            <label><input type="radio" name="curso" value="2" autocomplete="off" checked><span>2º</span></label>
+            <label><input type="radio" name="curso" value="2" autocomplete="off"><span>2º</span></label>
             <label><input type="radio" name="curso" value="3" autocomplete="off"><span>3º</span></label>
           </div>
+          <p class="pick-aviso" id="pick-aviso" role="alert"></p>
         </fieldset>
-        <a class="btn white block" href="#" data-buy="curso">Quiero solo un curso ·&nbsp;7&nbsp;€</a>
+        <a class="btn white block" href="#un-curso" data-buy="curso">Quiero solo un curso ·&nbsp;7&nbsp;€</a>
         <p class="solo-terms">Pago único · IVA incluido · Garantía de&nbsp;<span data-gar>15</span>&nbsp;días</p>
       </article>
     </div>
@@ -828,12 +836,24 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
   var tt; function toast(m){ var t=document.querySelector('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('on')},3500); }
 
   /* 3) Botones de compra */
+  function faltaCurso(kind){ return kind==="curso" && !$("input[name=curso]:checked"); }
+  function avisoCurso(on){ /* sin curso elegido no hay enlace de pago ni evento: se pide elegir */
+    var f=$("#pick-curso"), r=f.getBoundingClientRect();
+    f.classList.toggle("falta",on);
+    $("#pick-aviso").textContent = on ? "Elige primero el curso: 1º, 2º o 3º" : "";
+    if(!on) return;
+    $("input[name=curso]",f).focus({preventScroll:true});
+    if(r.top<80 || r.bottom>window.innerHeight-20) f.scrollIntoView({block:"center"});
+  }
   $$("[data-buy]").forEach(function(a){
     var kind = a.getAttribute("data-buy");
-    function refresh(){ var ok = !!checkoutUrl(kind); a.setAttribute("aria-disabled", ok?"false":"true"); a.href = ok ? checkoutUrl(kind) : "#oferta"; }
+    function refresh(){ if(faltaCurso(kind)){ a.setAttribute("aria-disabled","false"); a.href="#un-curso"; return; } if(kind==="curso") avisoCurso(false); var ok = !!checkoutUrl(kind); a.setAttribute("aria-disabled", ok?"false":"true"); a.href = ok ? checkoutUrl(kind) : "#oferta"; }
     refresh();
+    window.addEventListener("pageshow",refresh); /* el navegador puede restaurar el curso sin avisar */
     $$("input[name=curso]").forEach(function(i){ i.addEventListener("change",refresh); });
     a.addEventListener("click",function(e){
+      refresh();
+      if(faltaCurso(kind)){ e.preventDefault(); avisoCurso(true); return; }
       if(a.getAttribute("aria-disabled")==="true"){ e.preventDefault(); toast("El pago se activará en breve. Vuelve en unos minutos."); return; }
       if(window.fbq){ fbq("track","InitiateCheckout",{currency:"EUR",value: kind==="pack"?17:7}); }
     });
@@ -881,22 +901,20 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
 })();
 </script>
 
-<!-- Capa mini del curso elegido: copia una portada de .real-covers. Bloque aislado, no toca compra ni píxel. -->
+<!-- Capa mini del curso elegido: copia las portadas de .real-covers (sin elegir: las tres en abanico). Bloque aislado, no toca compra ni píxel. -->
 <script>
 (function(){
   try{
-    var box = document.getElementById("solo-cover"), covers = document.querySelectorAll(".real-covers img"), radios = document.querySelectorAll("#un-curso input[name=curso]"), img = null;
+    var box = document.getElementById("solo-cover"), covers = document.querySelectorAll(".real-covers img"), radios = document.querySelectorAll("#un-curso input[name=curso]");
+    if(!box || covers.length !== 3) return;
+    for(var n=0;n<3;n++){ var img = document.createElement("img"); img.width = 84; img.height = 119; img.alt = covers[n].alt; img.src = covers[n].src; box.appendChild(img); }
     var show = function(){
-      try{
-        var r = document.querySelector("#un-curso input[name=curso]:checked"), c = r && covers[r.value-1];
-        if(!box || !c) return;
-        if(!img){ img = document.createElement("img"); img.width = 84; img.height = 119; }
-        img.alt = c.alt; img.src = c.src;
-        if(!img.parentNode) box.appendChild(img);
-      }catch(e){}
+      var r = document.querySelector("#un-curso input[name=curso]:checked");
+      box.className = "solo-cover " + (r ? "c" + r.value : "fan");
     };
     for(var i=0;i<radios.length;i++) radios[i].addEventListener("change",show);
     show();
+    window.addEventListener("pageshow",show);
   }catch(e){}
 })();
 </script>
