@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Tu pedido · Mates Sin Lágrimas</title>
+<meta name="theme-color" content="#FFC93C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFC93C'/%3E%3Cpath d='M20 44l4-16 16-12 8 8-12 16z' fill='%23fff' stroke='%232B2A4C' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#2B2A4C;--ink2:#4A4870;--cream:#FFF7E6;--sun:#FFC93C;--teal:#2EC4B6;--mint-l:#DFF7F2;--line:#EADFC4}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:"Nunito","Varela Round","Arial Rounded MT Bold",ui-rounded,"Trebuchet MS",system-ui,sans-serif;font-weight:600;font-size:1.0625rem;line-height:1.55;color:var(--ink);background:var(--cream)}
+main{max-width:600px;margin:0 auto;padding:24px 20px 48px}
+.logo{font-weight:900;margin:0 0 28px}
+h1,h2{font-weight:900;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(2rem,8vw,2.8rem)}
+h1:focus{outline:none}
+h2{font-size:1.25rem}
+p{margin:0 0 1em}
+a{color:var(--ink)}
+.lead{font-size:1.15rem;color:var(--ink2)}
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;padding:22px;margin-top:24px;box-shadow:0 6px 0 var(--ink)}
+.card>:last-child{margin-bottom:0}
+ol{list-style:none;padding:0;margin:0;counter-reset:n}
+li{counter-increment:n;display:flex;gap:14px;align-items:flex-start;margin-bottom:16px;font-weight:800}
+li:last-child{margin-bottom:0}
+li::before{content:counter(n);flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--sun);display:grid;place-items:center;font-weight:900}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.small{font-size:.95rem;margin-top:24px}
+.dl{list-style:none;padding:0;margin:0}
+.dl li{display:block;margin:0;font-weight:700;border-top:1px solid var(--line)}
+.dl li:first-child{border-top:0}
+.dl li::before{content:none}
+.dl button{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 0;text-decoration:none}
+.dl button:hover span{text-decoration:underline}
+.copia{margin:10px 0 0;min-height:1.55em;text-align:center}
+.enlace{width:100%;min-height:48px;margin-top:8px;padding:0 12px;border:2px solid var(--ink);border-radius:12px;font:inherit;font-size:16px}
+.dl b{flex:none;background:var(--sun);border-radius:12px;padding:6px 14px;font-weight:900;font-size:.95rem}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--sun);color:var(--ink);font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <p class="logo">Mates Sin Lágrimas</p>
+
+  <h1 id="titulo" tabindex="-1">Un momento…</h1>
+  <p class="lead" id="texto" role="status">Estamos comprobando tu pago.</p>
+
+  <section class="card" id="descargas" aria-labelledby="h-desc" hidden>
+    <h2 id="h-desc">Tus descargas</h2>
+    <ul class="dl" id="lista"></ul>
+  </section>
+
+  <section class="card" id="pasos" hidden>
+    <ol>
+      <li>Descarga tus cuadernos</li>
+      <li>Imprime la primera ficha y empezad hoy</li>
+      <li>Copia tu enlace y guárdalo: sirve para volver a descargar</li>
+    </ol>
+    <p style="margin-top:18px"><button class="btn" type="button" id="copiar">Copiar mi enlace de descarga</button></p>
+    <p class="copia" id="copia" role="status"></p>
+    <input class="enlace" id="enlace" type="text" readonly aria-label="Tu enlace de descarga" hidden>
+  </section>
+
+  <p style="margin-top:24px" id="accion" hidden><button class="btn" type="button" id="reintentar">Comprobar de nuevo</button></p>
+  <p style="margin-top:24px" id="volver" hidden><a class="btn" href="/#oferta">Volver a la página</a></p>
+
+  <p class="small"><a href="/#privacidad" target="_blank" rel="noopener noreferrer">Política de privacidad</a></p>
+  <noscript><p class="lead">Activa JavaScript en tu navegador para ver tus descargas.</p></noscript>
+</main>
+
+<script>
+(function(){
+  var PIXEL = "1718608693111805";
+  var $ = function(id){ return document.getElementById(id); };
+  /* Solo la web publicada mide; en las direcciones de prueba el píxel no se carga. */
+  var PRODUCCION = /^(mates-sin-lagrimas\.vercel\.app|(www\.)?matessinlagrimas\.com)$/.test(location.hostname);
+  var valido = function(v){ return /^cs_(test|live)_[A-Za-z0-9]{10,240}$/.test(v || "") ? v : ""; };
+  var q = new URLSearchParams(location.search), via = q.get("via") || "", id = valido(q.get("session_id"));
+
+  /* El número de sesión abre las descargas: no puede llegar a Meta. Se guarda en esta pestaña
+     (para poder recargar) y se quita de la URL antes de cargar el píxel; no se vuelve a poner.
+     Con el enlace del email no hay píxel y la URL se queda como está. */
+  var urlLimpia = false;
+  if(!via){
+    try{
+      if(id) sessionStorage.setItem("msl_pedido", id); else id = valido(sessionStorage.getItem("msl_pedido"));
+      if(sessionStorage.getItem("msl_pedido") === id){ history.replaceState(null, "", location.pathname); urlLimpia = !/cs(_|%(25)*5f)(test|live)/i.test(location.href + document.referrer); }
+    }catch(e){}
+  }
+
+  var TEXTOS = {
+    pendiente:   ["Hemos recibido tu pedido", "El pago aún se está confirmando. Cuando se confirme, aquí aparecerán tus descargas."],
+    abierto:     ["El pago no se ha completado", "No hay ningún pago confirmado en este pedido. Puedes volver a la página e intentarlo otra vez."],
+    caducado:    ["El pago no se ha completado", "No hay ningún pago confirmado en este pedido. Puedes volver a la página e intentarlo otra vez."],
+    reembolsado: ["Pedido reembolsado", "Este pedido se ha reembolsado y las descargas ya no están disponibles."],
+    desconocido: ["No encontramos este pedido", "Comprueba que el enlace está completo."],
+    error:       ["No hemos podido comprobar tu pedido", "Si ya has pagado, no vuelvas a pagar. Prueba de nuevo en unos minutos."]
+  };
+
+  function mostrar(estado){
+    var t = TEXTOS[estado] || TEXTOS.error;
+    if(!TEXTOS[estado]) estado = "error";
+    $("titulo").textContent = t[0];
+    $("texto").textContent = t[1];
+    $("accion").hidden = !(estado === "pendiente" || estado === "error");
+    $("volver").hidden = !(estado === "abierto" || estado === "caducado" || estado === "desconocido");
+    document.title = t[0] + " · Mates Sin Lágrimas";
+  }
+
+  function pagado(p){
+    document.title = "¡Gracias por tu compra! · Mates Sin Lágrimas";
+    $("titulo").textContent = "¡Gracias por tu compra!";
+    $("texto").textContent = "Tu material digital ya está listo para descargar.";
+    var ul = $("lista"); ul.textContent = "";
+    p.archivos.forEach(function(a){
+      var li = document.createElement("li"), en = document.createElement("button"), s = document.createElement("span"), b = document.createElement("b");
+      en.type = "button";
+      en.addEventListener("click", function(){ location.href = "/api/descarga?session_id=" + encodeURIComponent(id) + "&archivo=" + encodeURIComponent(a.id); });
+      s.textContent = a.nombre; b.textContent = "Descargar";
+      en.appendChild(s); en.appendChild(b); li.appendChild(en); ul.appendChild(li);
+    });
+    $("descargas").hidden = $("pasos").hidden = false;
+    $("accion").hidden = $("volver").hidden = true;
+    medir(p);
+  }
+
+  /* Compra en Meta: una sola vez por pedido. Nunca desde el enlace del email (&via=...),
+     ni en compras de prueba o de más de 25 h (el servidor manda medir = false). */
+  function medir(p){
+    if(!PRODUCCION || via || !urlLimpia || p.medir !== true || p.moneda !== "EUR" || !(p.valor > 0) || !/^msl_[0-9a-f]{64}$/.test(p.idMedicion || "")) return;
+    var clave = "msl_compra_" + p.idMedicion;
+
+    try{
+      if(localStorage.getItem(clave)) return;
+      localStorage.setItem(clave, "si");
+    }catch(e){
+      /* sin almacenamiento: al menos no repetir al recargar */
+      try{ var n = performance.getEntriesByType("navigation")[0]; if(n && n.type !== "navigate") return; }catch(e2){}
+    }
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+    fbq.disablePushState = true;
+    fbq("set", "autoConfig", false, PIXEL); /* sin eventos automáticos: solo la compra */
+    fbq("init", PIXEL);
+    fbq("trackSingle", PIXEL, "Purchase", {currency:"EUR", value:p.valor, content_ids:p.productos, content_type:"product"}, {eventID:p.idMedicion});
+  }
+
+  var intentos = 0, ocupado = false;
+  function comprobar(){
+    if(ocupado) return;
+    ocupado = true; intentos++;
+    fetch("/api/pedido?session_id=" + encodeURIComponent(id), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .catch(function(){ return {estado:"error"}; })
+      .then(function(p){
+        ocupado = false;
+        if(p.estado === "pagado") return pagado(p);
+        mostrar(p.estado);
+        /* unos reintentos solos: el pago puede tardar unos segundos en constar */
+        if((p.estado === "pendiente" || p.estado === "error") && intentos < 5) setTimeout(comprobar, 3000);
+      });
+  }
+  $("copiar").addEventListener("click", function(){
+    var enlace = location.origin + location.pathname + "?session_id=" + id + "&via=email";
+    var bien = function(){ $("copia").textContent = "Enlace copiado."; };
+    var mal = function(){ /* sin permiso para copiar: se enseña para copiarlo a mano */
+      var c = $("enlace"); c.value = enlace; c.hidden = false; c.focus(); c.select();
+      $("copia").textContent = "Mantén pulsado el enlace para copiarlo.";
+    };
+    try{ navigator.clipboard.writeText(enlace).then(bien, mal); }catch(e){ mal(); }
+  });
+  $("reintentar").addEventListener("click", comprobar);
+  if(id) comprobar(); else mostrar("desconocido");
+})();
+</script>
+
+</body>
+</html>

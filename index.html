@@ -26,6 +26,9 @@ window.CONFIG = {
   URL_PAYMENT_LINK_CURSO_2: "https://pay.hotmart.com/X109226938O?checkoutMode=10",
   URL_PAYMENT_LINK_CURSO_3: "https://pay.hotmart.com/S109227007V?checkoutMode=10",
 
+  /* true = el pago se abre dentro de la página con Stripe. false = los botones van a Hotmart, como siempre. */
+  PAGO_STRIPE: true,
+
   /* Píxel de Meta: carga directamente al abrir la página. Vacío = no carga. */
   /* Días de garantía (UNA sola variable: sello, chips, FAQ, garantía, CTA y desistimiento). */
   GARANTIA_DIAS: "15",
@@ -627,12 +630,19 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
       if(faltaCurso(kind)){ e.preventDefault(); avisoCurso(true); return; }
       if(a.getAttribute("aria-disabled")==="true"){ e.preventDefault(); toast("El pago se activará en breve. Vuelve en unos minutos."); return; }
       if(window.fbq){ fbq("track","InitiateCheckout",{currency:"EUR",value: kind==="pack"?17:7}); }
+      /* Pago con Stripe dentro de la página; si no se abre, el enlace sigue a Hotmart */
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!window.abrirPago) return;
+      var origen = {sck:sck()}; Object.keys(utm).forEach(function(k){ origen[k]=utm[k]; });
+      var prod = kind==="pack" ? "pack" : "curso"+$("input[name=curso]:checked").value;
+      if(window.abrirPago(prod, a.href, origen)) e.preventDefault();
     });
   });
 
   /* 4) Píxel de Meta: carga directamente, sin banner ni consentimiento */
   (function loadPixel(){
     if(!C.META_PIXEL_ID || window.fbq) return;
+    /* solo en la web publicada: en las direcciones de prueba no se mide nada */
+    if(!/^(mates-sin-lagrimas\.vercel\.app|(www\.)?matessinlagrimas\.com)$/.test(location.hostname)) return;
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
     fbq("init",C.META_PIXEL_ID); fbq("track","PageView");
   })();
@@ -714,6 +724,279 @@ footer small{display:block;line-height:1.5;color:#B9B7DC}
     d.addEventListener("click",function(e){ if(e.target === d || e.target.closest(".lupa-x")) d.close(); });
     d.addEventListener("close",function(){ document.documentElement.style.overflow = ""; box.textContent = ""; });
   }catch(e){}
+})();
+</script>
+
+<!-- ================= PAGO CON STRIPE (panel dentro de la página) =================
+     Se activa con CONFIG.PAGO_STRIPE. Dos pasos: 1) pedido y extras, 2) formulario de Stripe.
+     Stripe no deja cambiar los productos con el formulario ya abierto (página completa integrada):
+     por eso la sesión se crea al pulsar «Continuar al pago», con los extras ya elegidos.
+     No usa <dialog>: la verificación del banco (3D Secure) se abre encima y quedaría tapada. -->
+<style>
+.pago{position:fixed;inset:0;z-index:90;background:var(--cream);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font-size:1rem}
+.pago:focus,.pago h2:focus{outline:none}
+.pago-top{position:sticky;top:0;z-index:3;background:var(--cream);box-shadow:0 1px 0 #EFEAF0}
+.pago-top div{display:flex;align-items:center;justify-content:space-between;max-width:1040px;margin:0 auto;padding:4px 16px}
+.pago-top h2{font-size:1.2rem}
+.pago-x{font:inherit;font-weight:900;color:var(--ink);background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer}
+.pago-g{max-width:1040px;margin:0 auto;padding:12px 16px 24px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"p" "m" "l"}
+.pago-p{grid-area:p;display:flex;gap:14px;align-items:center}
+.pago-p img{flex:0 0 auto;width:78px;height:110px;object-fit:cover;border-radius:10px;box-shadow:0 6px 16px rgba(43,42,76,.22)}
+.pago-p.pk img{width:158px;height:auto;margin:-4px 0 -4px -8px;border-radius:0;box-shadow:none}
+.pago-p h3{font-size:1.14rem;line-height:1.2;text-wrap:balance}
+.pago-p p{font-size:.92rem;line-height:1.35;color:var(--ink2);margin-top:4px}
+.pago-p strong{display:block;font-size:1.7rem;font-weight:900;line-height:1.1;margin-top:6px}
+.pago-m{grid-area:m;min-width:0}
+.pago-m>div>h3{font-size:1.14rem;margin-bottom:10px}
+.exs{display:grid;gap:14px}
+.ex{position:relative;display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:var(--soft),0 0 0 1px #F1EADB;overflow:hidden;cursor:pointer;transition:box-shadow .15s}
+.ex img{width:100%;height:auto;aspect-ratio:760/339;object-fit:cover}
+.ex input{position:absolute;opacity:0;width:1px;height:1px;left:20px;bottom:30px;margin:0}
+.ex-t{display:flex;flex-direction:column;flex:1;padding:12px 14px 14px}
+.ex-t b{font-size:1.08rem;font-weight:900;line-height:1.2}
+.ex-t>span{font-size:.95rem;line-height:1.35;color:var(--ink2);margin-top:3px}
+.ex-t>.ex-b{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px;color:var(--ink)}
+.ex-b strong{font-size:1.3rem;font-weight:900}
+.ex-c{display:grid;place-items:center;min-width:128px;min-height:44px;padding:0 16px;border-radius:14px;font-weight:900;box-shadow:inset 0 0 0 2px var(--ink)}
+.ex-c::before{content:"Añadir"}
+.ex:has(:checked){box-shadow:var(--soft),0 0 0 3px var(--teal)}
+.ex :checked~.ex-t .ex-c{background:var(--teal);box-shadow:none}
+.ex :checked~.ex-t .ex-c::before{content:"Añadido ✓"}
+.ex:has(:focus-visible){outline:3px solid var(--ink);outline-offset:4px}
+.pago-l{grid-area:l}
+.lin{list-style:none;margin:0;padding:0}
+.lin li{display:flex;justify-content:space-between;gap:14px;padding:5px 0;line-height:1.35}
+.lin li span:last-child{white-space:nowrap}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--sun);margin-top:7px;padding-top:9px;font-weight:900;font-size:1.15rem}
+.tot b{font-size:1.5rem;font-weight:900}
+.pago-c{font:inherit;font-weight:800;font-size:.95rem;color:var(--ink);background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.fia{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:.93rem;color:var(--ink2)}
+.fia li{display:flex;align-items:center;gap:9px;line-height:1.3}
+.fia svg{flex:0 0 20px;width:20px;height:20px;fill:none;stroke:var(--teal-t);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pago-b{position:fixed;left:0;right:0;bottom:0;z-index:2;background:#fff;box-shadow:0 -6px 20px rgba(43,42,76,.12)}
+.pago-b div{display:flex;align-items:center;gap:14px;max-width:1040px;margin:0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+.pago-b p{line-height:1.1;font-size:.86rem;font-weight:800;color:var(--ink2)}
+.pago-b p b{display:block;font-size:1.4rem;font-weight:900;color:var(--ink);white-space:nowrap}
+.pago-b .btn{flex:1;font-family:inherit;font-size:1.12rem;padding:12px 8px}
+.pago-f{background:#fff;border-radius:20px;box-shadow:var(--soft);padding:10px 8px;min-height:300px}
+.pago-e{text-align:center;padding:48px 8px;color:var(--ink2);font-weight:800}
+.pago-e::before{content:"";display:block;width:34px;height:34px;margin:0 auto 14px;border:4px solid #ECECF2;border-top-color:var(--ink);border-radius:50%;animation:pago-g 1s linear infinite}
+@keyframes pago-g{to{transform:rotate(360deg)}}
+.pago-a{text-align:center;padding:16px 8px;margin-bottom:12px}
+.pago-a p{margin-bottom:14px;font-weight:800}
+.pago-a .btn{font-size:1.05rem}
+.pago:not(.p2) .pago-g{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.pago.p2 .pago-g{grid-template-areas:"l" "m"}
+.pago.p2 .pago-p{display:none}
+.pago.p2 .fia li+li{display:none}
+@media (max-width:350px){.pago-p.pk img{width:120px}}
+@media (min-width:860px){
+  .pago-g,.pago.p2 .pago-g{grid-template-columns:minmax(0,350px) minmax(0,1fr);grid-template-areas:"p m" "l m";grid-template-rows:auto 1fr;gap:20px 34px;padding-top:26px}
+  .pago .pago-p,.pago.p2 .pago-p{display:block}
+  .pago-p img{width:150px;height:212px;margin-bottom:16px}
+  .pago-p.pk img{width:100%;margin:0 0 10px}
+  .pago-p h3{font-size:1.3rem}
+  .exs{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .pago-m>div>h3{font-size:1.3rem;margin-bottom:14px}
+  .pago.p2 .fia li+li{display:flex}
+  .pago-f{padding:22px}
+  .pago-b{position:static;margin-bottom:8px;background:none;box-shadow:none}
+  .pago:not(.p2) .pago-g{padding-bottom:40px}
+  .pago-b div{padding:26px 0 0;justify-content:flex-end}
+  .pago-b .btn{flex:0 0 320px}
+}
+</style>
+<div class="pago" id="pago" role="dialog" aria-modal="true" aria-labelledby="pago-h" tabindex="-1" hidden>
+  <div class="pago-top"><div><h2 id="pago-h" tabindex="-1">Tu pedido</h2><button type="button" class="pago-x" id="pago-x">Cerrar ✕</button></div></div>
+  <div class="pago-g">
+    <section class="pago-p" id="pago-p" aria-label="Producto">
+      <img id="pago-img" alt=""><div><h3 id="pago-n"></h3><p id="pago-d"></p><strong id="pago-v"></strong></div>
+    </section>
+    <section class="pago-m">
+      <div id="pago-1"><h3>¿Quieres añadir algo más?</h3><div class="exs" id="pago-ex"></div>
+        <div class="pago-b" id="pago-b"><div><p aria-live="polite">Total <b data-total></b></p><button type="button" class="btn" id="pago-go">Continuar al pago</button></div></div>
+      </div>
+      <div class="pago-f" id="pago-2" hidden>
+        <p class="pago-e" id="pago-e" role="status">Cargando el pago seguro…</p>
+        <div class="pago-a" id="pago-a" role="alert" hidden>
+          <p id="pago-t"></p>
+          <a class="btn" id="pago-hm" href="#oferta">Pagar en Hotmart</a>
+        </div>
+        <div id="pago-stripe"></div>
+      </div>
+    </section>
+    <section class="pago-l" aria-label="Resumen del pedido">
+      <ul class="lin" id="pago-l"></ul>
+      <p class="tot"><span>Total</span><b data-total></b></p>
+      <button type="button" class="pago-c" id="pago-c" hidden>Cambiar el pedido</button>
+      <ul class="fia">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Pago seguro con Stripe</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Garantía de <span id="pago-gar">15</span> días</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Pago único · IVA incluido</li>
+      </ul>
+    </section>
+  </div>
+</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var panel = $("pago"), C = window.CONFIG;
+  /* lo que queda detrás del panel; se anota ahora, antes de que Stripe añada sus propios elementos */
+  var fondo = Array.prototype.filter.call(document.body.children, function(el){ return el !== panel && !/^(SCRIPT|STYLE|DIALOG)$/.test(el.tagName) && !el.classList.contains("page"); });
+  var ESPERA = 10000, CADUCA = 23*3600*1000;
+  var turno = 0, montado = null, foco = null, vigia = null, reloj = null, libStripe = null, cola = Promise.resolve();
+  var pedido = null; /* {prod, extras:[códigos], origen, paso, url} */
+
+  /* Precios en céntimos SOLO para mostrar: lo que se cobra lo decide el servidor (api/_lib/config.js). */
+  var OTROS = {curso1:["2º y 3º","Ten a mano también 2º y 3º"], curso2:["1º y 3º","1º para repasar la base y 3º para seguir después"], curso3:["1º y 2º","Repasa lo de cursos anteriores con 1º y 2º"]};
+  function producto(p){
+    if(p === "pack") return {n:"Pack completo 1º + 2º + 3º de Primaria", c:1700, d:"3 cuadernos, 3 solucionarios y 6 bonus"};
+    return {n:"Cuaderno de " + p.slice(-1) + "º de Primaria", c:700, d:"40 fichas + solucionario"};
+  }
+  function extrasDe(p){
+    var tarjetas = {id:"tarjetas", n:"Tarjetas de Cálculo", c:490, img:"img/extra-tarjetas.webp",
+      d: p === "curso1" ? "80 de sumas y restas hasta 20, con 5 juegos y tablero. Y 90 de las tablas, para más adelante." : "170 tarjetas de sumas, restas y tablas del 2 al 10, con 5 juegos y tablero."};
+    if(p === "pack") return [{id:"problemas", n:"Problemas Paso a Paso", c:490, img:"img/extra-problemas.webp", d:"60 problemas, 20 por curso, siempre con 4 pasos. Con soluciones."}, tarjetas];
+    return [{id:"pack10", n:"Los otros dos cursos: " + OTROS[p][0], c:1000, img:"img/extra-otros-cursos.webp", d:OTROS[p][1] + ". Te llega el pack completo, con los 6 bonus."}, tarjetas];
+  }
+  function euros(c){ return (c/100).toFixed(c%100 ? 2 : 0).replace(".", ",") + "\u00a0€"; }
+  function nodo(t, clase, texto){ var e = document.createElement(t); if(clase) e.className = clase; if(texto) e.textContent = texto; return e; }
+
+  function pintarExtras(){
+    var caja = $("pago-ex"); caja.textContent = "";
+    extrasDe(pedido.prod).forEach(function(x){
+      var l = nodo("label", "ex"), im = nodo("img"), i = nodo("input"), t = nodo("span", "ex-t"), b = nodo("span", "ex-b"), ctl = nodo("span", "ex-c");
+      im.src = x.img; im.alt = ""; im.width = 760; im.height = 339;
+      i.type = "checkbox"; i.value = x.id; i.autocomplete = "off"; i.checked = pedido.extras.indexOf(x.id) >= 0;
+      i.setAttribute("aria-label", "Añadir " + x.n + " por " + euros(x.c)); i.setAttribute("aria-describedby", "ex-" + x.id);
+      var d = nodo("span", "", x.d); d.id = "ex-" + x.id;
+      ctl.setAttribute("aria-hidden", "true");
+      b.appendChild(nodo("strong", "", euros(x.c))); b.appendChild(ctl);
+      t.appendChild(nodo("b", "", x.n)); t.appendChild(d); t.appendChild(b);
+      l.appendChild(im); l.appendChild(i); l.appendChild(t); caja.appendChild(l);
+      i.addEventListener("change", function(){
+        pedido.extras = Array.prototype.map.call(caja.querySelectorAll(":checked"), function(e){ return e.value; });
+        pintarTotal();
+      });
+    });
+  }
+  function pintarTotal(){
+    var p = producto(pedido.prod), ul = $("pago-l"), total = p.c;
+    function linea(n, c){ var li = nodo("li"); li.appendChild(nodo("span", "", n)); li.appendChild(nodo("span", "", euros(c))); ul.appendChild(li); }
+    ul.textContent = ""; linea(p.n, p.c);
+    extrasDe(pedido.prod).forEach(function(x){ if(pedido.extras.indexOf(x.id) >= 0){ linea(x.n, x.c); total += x.c; } });
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-total]"), function(e){ e.textContent = euros(total); });
+  }
+  function irA(paso){
+    pedido.paso = paso;
+    panel.classList.toggle("p2", paso === 2);
+    $("pago-1").hidden = paso === 2;
+    $("pago-2").hidden = $("pago-c").hidden = paso === 1;
+    panel.scrollTop = 0;
+  }
+
+  function cargarStripe(){
+    if(window.Stripe) return Promise.resolve();
+    if(libStripe) return libStripe;
+    libStripe = new Promise(function(ok, mal){
+      var s = document.createElement("script");
+      s.src = "https://js.stripe.com/endive/stripe.js"; s.async = true;
+      s.onload = function(){ window.Stripe ? ok() : mal(new Error("stripe.js")); };
+      s.onerror = function(){ libStripe = null; s.remove(); mal(new Error("stripe.js")); };
+      document.head.appendChild(s);
+    });
+    return libStripe;
+  }
+  function crearSesion(p){
+    return fetch("/api/crear-sesion", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({producto:p.prod, extras:p.extras, origen:p.origen})})
+      .then(function(r){ if(!r.ok) throw new Error("sesion"); return r.json(); })
+      .then(function(d){ if(!d.clientSecret || !d.clavePublica) throw new Error("sesion"); return d; });
+  }
+  function desmontar(){
+    if(montado){ try{ montado.co.destroy(); }catch(e){} montado = null; }
+    $("pago-stripe").textContent = "";
+  }
+  function aviso(texto, cargando){
+    $("pago-t").textContent = texto + (pedido.extras.length ? " Allí tendrás que volver a elegir los extras." : "");
+    $("pago-a").hidden = false; $("pago-e").hidden = !cargando;
+  }
+
+  /* Paso 2. Cada intento lleva su turno: si la persona vuelve atrás o cierra, el anterior ya no se monta. */
+  function pagar(){
+    if(!pedido || pedido.paso === 2) return;
+    var yo = ++turno, clave = [pedido.prod].concat(pedido.extras).join("+");
+    irA(2); $("pago-a").hidden = true; $("pago-h").focus({preventScroll:true});
+    /* mismo pedido: se conserva el formulario con lo que ya se había escrito */
+    if(montado && montado.clave === clave && Date.now() - montado.t < CADUCA){ $("pago-e").hidden = true; return; }
+    desmontar();
+    $("pago-e").hidden = false;
+    clearTimeout(reloj);
+    reloj = setTimeout(function(){ if(yo === turno) aviso("El formulario está tardando más de lo normal. Puedes esperar o pagar en Hotmart.", true); }, ESPERA);
+    Promise.all([crearSesion(pedido), cargarStripe()]).then(function(r){
+      /* Stripe admite un solo formulario a la vez: se crean en fila */
+      cola = cola.catch(function(){}).then(function(){
+        if(yo !== turno) return;
+        return window.Stripe(r[0].clavePublica).createEmbeddedCheckoutPage({fetchClientSecret:function(){ return Promise.resolve(r[0].clientSecret); }}).then(function(co){
+          if(yo !== turno){ co.destroy(); return; }
+          montado = {co:co, clave:clave, t:Date.now()};
+          co.mount("#pago-stripe");
+          clearTimeout(reloj); $("pago-e").hidden = true; $("pago-a").hidden = true;
+          reloj = setTimeout(function(){ if(yo === turno && $("pago-stripe").offsetHeight < 80) aviso("El formulario no se ha cargado bien. Puedes pagar en Hotmart.", false); }, ESPERA);
+        });
+      });
+      return cola;
+    }).catch(function(){
+      if(yo !== turno) return;
+      clearTimeout(reloj); desmontar();
+      aviso("Ahora mismo no podemos abrir el pago aquí. Puedes completar tu compra en Hotmart.", false);
+    });
+  }
+
+  function cerrar(){
+    if(panel.hidden) return;
+    turno++; clearTimeout(reloj);
+    panel.hidden = true;
+    fondo.forEach(function(el){ el.removeAttribute("inert"); });
+    document.documentElement.style.overflow = "";
+    if(vigia){ var v = vigia; vigia = null; try{ v.destroy(); }catch(e){} }
+    if(foco && foco.focus) foco.focus({preventScroll:true});
+    foco = null;
+  }
+
+  /* Devuelve true si el panel se hace cargo; si no, el botón sigue yendo a Hotmart. */
+  window.abrirPago = function(prod, urlHotmart, origen){
+    if(!C.PAGO_STRIPE || !window.fetch || !window.Promise || !panel.hidden) return false;
+    var d = producto(prod);
+    foco = document.activeElement;
+    /* si vuelve al mismo producto, se respeta lo que ya había elegido */
+    pedido = {prod:prod, extras:pedido && pedido.prod === prod ? pedido.extras : [], origen:origen, paso:1};
+    $("pago-n").textContent = d.n; $("pago-d").textContent = d.d; $("pago-v").textContent = euros(d.c);
+    $("pago-gar").textContent = C.GARANTIA_DIAS || "15";
+    var capa = prod === "pack" ? null : document.querySelectorAll(".real-covers img")[+prod.slice(-1) - 1];
+    $("pago-img").src = capa ? capa.src : "img/pack-bonus.webp";
+    $("pago-p").classList.toggle("pk", prod === "pack");
+    $("pago-hm").href = urlHotmart;
+    pintarExtras(); pintarTotal();
+
+    panel.hidden = false; irA(1);
+    fondo.forEach(function(el){ el.setAttribute("inert", ""); });
+    document.documentElement.style.overflow = "hidden";
+    panel.focus({preventScroll:true});
+    /* gesto «atrás» en Android, sin tocar el historial (el píxel contaría otro PageView) */
+    if("CloseWatcher" in window){ try{ vigia = new CloseWatcher(); vigia.onclose = function(){ vigia = null; cerrar(); }; }catch(e){ vigia = null; } }
+    cargarStripe().catch(function(){}); /* se adelanta mientras elige */
+    return true;
+  };
+
+  $("pago-go").addEventListener("click", pagar);
+  $("pago-c").addEventListener("click", function(){ turno++; clearTimeout(reloj); irA(1); $("pago-h").focus({preventScroll:true}); });
+  $("pago-x").addEventListener("click", cerrar);
+  document.addEventListener("keydown", function(e){
+    if(panel.hidden) return;
+    if(e.key === "Escape"){ e.preventDefault(); cerrar(); }
+  });
+  /* al volver atrás después de pagar no debe reaparecer el formulario usado */
+  window.addEventListener("pageshow", function(e){ if(e.persisted){ cerrar(); desmontar(); pedido = null; } });
 })();
 </script>
 
